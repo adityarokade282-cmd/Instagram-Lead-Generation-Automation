@@ -1,0 +1,169 @@
+{
+  "name": "Lead  Gen Instagram Scrapper",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Instagram Lead Scrapper",
+        "formDescription": "Get all the leads from Instagram directly airtbale",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Who are looking foar"
+            },
+            {
+              "fieldLabel": "Location "
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "87a46718-38d7-49a2-8651-63d11c3302ca",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5cf1b822-0354-496e-9384-d0b184c7bb63"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/apify~google-search-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"chatGptSearch\": {\n        \"enableChatGpt\": false\n    },\n    \"copilotSearch\": {\n        \"enableCopilot\": false\n    },\n    \"focusOnPaidAds\": false,\n    \"forceExactMatch\": false,\n    \"geminiSearch\": {\n        \"enableGemini\": false\n    },\n    \"includeIcons\": false,\n    \"includeUnfilteredResults\": false,\n    \"maxPagesPerQuery\": 1,\n    \"maximumLeadsEnrichmentRecords\": 0,\n    \"mobileResults\": false,\n    \"perplexitySearch\": {\n        \"enablePerplexity\": false,\n        \"returnImages\": false,\n        \"returnRelatedQuestions\": false\n    },\n    \"queries\": \"site:instagram.com {{ $json['Who are looking foar'] }} {{ $json['Location '] }}\",\n    \"saveHtml\": false,\n    \"saveHtmlToKeyValueStore\": true,\n    \"verifyLeadsEnrichmentEmails\": false\n}",
+        "options": {}
+      },
+      "id": "18719d21-c276-4527-ab1f-2a0c3a8114a9",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        208,
+        0
+      ],
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "DCZva6C1rOLCrQTU",
+          "name": "Apify API Token v2 (Aditya R)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        384,
+        0
+      ],
+      "id": "f402aa0a-2ec3-408d-9776-ae3ca8f080ec",
+      "name": "Wait",
+      "webhookId": "14614851-76c9-42af-96db-ca32df430aec"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n\n  const data = item.json;\n\n  const searchQuery = data.searchQuery || {};\n\n  // Extract organic search results\n  const organicResults =\n    data.organicResults ||\n    data.organic_results ||\n    data.results ||\n    [];\n\n  // Structure individual results\n  const results = organicResults.map((result, index) => ({\n    id: index + 1,\n    title: result.title || \"\",\n    url: result.url || result.link || \"\",\n    description: result.description || result.snippet || \"\",\n    position: result.position || index + 1\n  }));\n\n  return {\n    json: {\n      search_query: searchQuery.term || \"\",\n      search_engine: \"Google\",\n      status: data[\"#error\"] ? \"failed\" : \"success\",\n\n      total_results: results.length,\n      has_next_page: data.hasNextPage || false,\n\n      results: results,\n\n      metadata: {\n        device: searchQuery.device || \"\",\n        page: searchQuery.page || 1,\n        country: searchQuery.countryCode || \"\",\n        request_id: data[\"#debug\"]?.requestId || \"\"\n      }\n    }\n  };\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "462c55ca-6832-4a91-aa24-e421e20887f1",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "documentId": {
+          "__rl": true,
+          "value": "1KIaKUhl9FeMasKhVCwCUydub61ctEksfU_Ih_SeOFM8",
+          "mode": "list",
+          "cachedResultName": "Customer Feedback",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KIaKUhl9FeMasKhVCwCUydub61ctEksfU_Ih_SeOFM8/edit?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        784,
+        0
+      ],
+      "id": "0a9b407a-9e3f-4894-870b-b9b165e10630",
+      "name": "Create sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "8fXhzF6WpqPmfvXz",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "1efe0a9f-d2f0-43ac-9918-14a34d504a32",
+  "meta": {
+    "instanceId": "90036cc8f7ed14d7779096f019ecc0949ab09ed17b3987c78c8a5a91d3c018d5"
+  },
+  "nodeGroups": [],
+  "id": "Y62XUU9wP0hfS6hD",
+  "tags": []
+}
